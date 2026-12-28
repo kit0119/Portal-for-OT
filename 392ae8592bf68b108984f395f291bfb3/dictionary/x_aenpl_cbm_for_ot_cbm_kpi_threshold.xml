@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?><database>
+    <element db_object_id="89f0a3783b5207548ff7ceb643e45a31" label="CBM KPI Threshold" max_length="40" name="x_aenpl_cbm_for_ot_cbm_kpi_threshold" type="collection">
+        <element label="Call Notification" max_length="40" name="x_aenpl_portal_f_0_call_notification" type="boolean"/>
+        <element label="Whatsapp Notification" max_length="40" name="x_aenpl_portal_f_0_whatsapp_notification" type="boolean"/>
+    </element>
+</database>
