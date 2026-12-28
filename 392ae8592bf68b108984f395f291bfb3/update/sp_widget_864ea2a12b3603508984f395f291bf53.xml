@@ -1,0 +1,919 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sp_widget">
+    <sp_widget action="INSERT_OR_UPDATE">
+        <category>custom</category>
+        <client_script><![CDATA[api.controller = function($scope, $timeout, spModal) {
+  var c = this;
+  c.scannerActive = false;
+  c.scanSuccess = false;
+  c.html5Qrcode = null;
+  c.isCameraRunning = false;   // guard flag
+
+  c.data = { /* ...unchanged... */ };
+
+  c.modal = {
+    open: false,
+    title: '',
+    items: []
+  };
+
+  function stopCameraIfRunning() {
+    if (c.html5Qrcode && c.isCameraRunning) {
+      return c.html5Qrcode.stop()
+        .then(function() {
+          c.isCameraRunning = false;
+          return c.html5Qrcode.clear();
+        })
+        .catch(function() {
+          // even if stop() fails, don't block re-start
+          c.isCameraRunning = false;
+        });
+    }
+    return Promise.resolve();
+  }
+
+  c.startScan = function() {
+    if (typeof Html5Qrcode === "undefined") {
+      alert("html5-qrcode is not loaded. Add it as a widget dependency.");
+      return;
+    }
+
+    // Prevent double-clicking from firing getUserMedia twice
+    if (c.isCameraRunning) return;
+
+    c.scannerActive = true;
+    c.scanSuccess = false;
+    c.data.status = "Scanning...";
+
+    // Always fully stop/clear any previous instance before starting a new one
+    stopCameraIfRunning().then(function() {
+      $timeout(function() {
+        c.html5Qrcode = new Html5Qrcode("reader");
+
+        c.html5Qrcode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: 250 },
+          function(decodedText) {
+            $scope.$applyAsync(function() {
+              c.scannerActive = false;
+              c.lookupDevice(decodedText);
+            });
+            stopCameraIfRunning();
+          },
+          function() { /* scan failure per frame, ignore */ }
+        ).then(function() {
+          c.isCameraRunning = true;
+        }).catch(function(err) {
+          c.scannerActive = false;
+          c.data.status = "Camera error";
+          alert("Unable to start camera: " + err);
+        });
+      }, 100);
+    });
+  };
+
+  c.lookupDevice = function(serial) {
+    c.data.status = "Looking up device...";
+    c.server.get({
+      action: 'lookup',
+      serial: serial
+    }).then(function(response) {
+      if (response && response.data) {
+        angular.extend(c.data, response.data);
+        c.scanSuccess = response.data.cmdb ? true : !!response.data.assetTitle;
+      }
+    }, function() {
+      c.data.status = "Lookup failed";
+      c.scanSuccess = false;
+    });
+  };
+
+  c.resetPage = function() {
+    stopCameraIfRunning().then(function() {
+      c.scannerActive = false;
+      c.scanSuccess = false;
+      c.data.scanValue = "";
+      c.data.status = "Waiting for scan";
+    });
+  };
+
+  $scope.$on("$destroy", function() {
+    stopCameraIfRunning();
+  });
+
+  c.onCreateNewRecord = function() {
+    c.data.action = "getFormDetails";
+    c.data.serial = c.data.serial;
+
+    c.server.update().then(function() {
+      spModal.open({
+        title: 'Create New Record',
+        widget: 'widget-form',
+        widgetInput: {
+          table: 'wm_order',
+          sys_id: '-1',
+          query: 'caller=' + c.data.caller_sys_id +
+                 '^company=1c24155b3b984354d324867e53e45a03' +
+                 '^location=b18038472bd4cf50c8b9fedba291bfb8' +
+                 '^cmdb_ci=' + c.data.cmdb
+        },
+        size: 'lg'
+      });
+    });
+  };
+
+  c.openRelationshipModal = function(type) {
+    if (type === 'upstream') {
+      c.modal.title = 'Upstream (' + c.data.upstreamCount + ')';
+      c.modal.items = c.data.upstreamList;
+    } else {
+      c.modal.title = 'Downstream (' + c.data.downstreamCount + ')';
+      c.modal.items = c.data.downstreamList;
+    }
+    c.modal.open = true;
+  };
+
+  c.closeRelationshipModal = function() {
+    c.modal.open = false;
+  };
+};]]></client_script>
+        <controller_as>c</controller_as>
+        <css>.ot-scan-widget{font-family:Inter,Arial,Helvetica,sans-serif;background:#f6f3ee;color:#111;padding:18px;border-radius:18px}&#13;
+.ot-scan-widget *{box-sizing:border-box}&#13;
+.ot-scan-widget .card{background:rgba(255,255,255,.72);border:1px solid rgba(232,226,218,.9);border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.04);backdrop-filter:blur(6px);margin-bottom:14px}&#13;
+.ot-scan-widget .hero{display:flex;justify-content:space-between;gap:18px;padding:18px 22px;align-items:flex-start}&#13;
+.ot-scan-widget .eyebrow{font-size:12px;letter-spacing:.18em;color:#4c5a58;font-weight:700;text-transform:uppercase}&#13;
+.ot-scan-widget h1{margin:6px 0 8px;font-size:42px;line-height:1.05;letter-spacing:-.03em}&#13;
+.ot-scan-widget .sub{margin:0;color:#6f6f6f;font-size:15px;max-width:720px;line-height:1.5}&#13;
+.ot-scan-widget .hero-right{min-width:290px;display:flex;flex-direction:column;gap:10px;align-items:flex-end}&#13;
+.ot-scan-widget .btnrow{display:flex;gap:10px;width:100%;justify-content:flex-end}&#13;
+.ot-scan-widget .btn{border:none;cursor:pointer;border-radius:12px;padding:12px 18px;font-weight:700;font-size:14px;min-width:146px}&#13;
+.ot-scan-widget .btn-primary{background:#0f7b72;color:#fff}&#13;
+.ot-scan-widget .btn-secondary,.ot-scan-widget .btn-ghost{background:#f2efeb;color:#1c1c1c}&#13;
+.ot-scan-widget .scanbar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;padding:14px 18px;align-items:center}&#13;
+.ot-scan-widget .scanitem{display:flex;flex-direction:column;gap:6px}&#13;
+.ot-scan-widget .left{text-align:left;align-items:flex-start}&#13;
+.ot-scan-widget .center{text-align:center;align-items:center}&#13;
+.ot-scan-widget .right{text-align:right;align-items:flex-end}&#13;
+.ot-scan-widget .scanlabel{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7a7a7a;font-weight:700}&#13;
+.ot-scan-widget .scanvalue{font-size:18px;font-weight:800;color:#222}&#13;
+.ot-scan-widget .preview{padding:14px;min-height:280px;position:relative}&#13;
+.ot-scan-widget #reader{width:100%;max-width:100%}&#13;
+.ot-scan-widget .previewbox{height:230px;border-radius:14px;border:1px dashed #d8d1c8;background:repeating-linear-gradient(135deg,#f7f5f1,#f7f5f1 12px,#fbfaf8 12px,#fbfaf8 24px);display:flex;align-items:center;justify-content:center;color:#6e6e6e;text-align:center;padding:20px}&#13;
+.ot-scan-widget .grid{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}&#13;
+.ot-scan-widget .section{padding:14px}&#13;
+.ot-scan-widget .section h2{margin:0 0 8px;font-size:14px;letter-spacing:.16em;color:#7f7a73;text-transform:uppercase}&#13;
+.ot-scan-widget .profile-top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:14px}&#13;
+.ot-scan-widget .title{font-size:24px;font-weight:800;margin:0 0 6px}&#13;
+.ot-scan-widget .title.small{font-size:22px}&#13;
+.ot-scan-widget .desc{margin:0;color:#6f6f6f;line-height:1.5;font-size:14px;max-width:560px}&#13;
+.ot-scan-widget .health{background:#f5f2ec;border:1px solid #e8e2da;border-radius:12px;padding:14px;min-width:140px}&#13;
+.ot-scan-widget .health .k,.ot-scan-widget .mini .k,.ot-scan-widget .sidecard .k{font-size:12px;color:#7a7a7a}&#13;
+.ot-scan-widget .health .v{font-size:30px;font-weight:900;margin:4px 0}&#13;
+.ot-scan-widget .health .s,.ot-scan-widget .sidecard .s{font-size:12px;color:#6e6e6e}&#13;
+.ot-scan-widget .mini-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}&#13;
+.ot-scan-widget .mini,.ot-scan-widget .sidecard{border:1px solid #e8e2da;background:#fff;border-radius:12px;padding:12px;min-height:72px}&#13;
+.ot-scan-widget .mini .v,.ot-scan-widget .sidecard .v{font-size:14px;font-weight:700;color:#222}&#13;
+.ot-scan-widget .sidegrid{display:grid;grid-template-rows:auto auto auto;gap:10px}&#13;
+.ot-scan-widget .sidecard{min-height:126px}&#13;
+.ot-scan-widget .pill{display:inline-block;margin-top:8px;padding:6px 10px;border-radius:999px;background:#eef0ec;color:#6e6e6e;font-size:12px}&#13;
+.ot-scan-widget .two-bottom{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}&#13;
+.ot-scan-widget .event{display:flex;align-items:flex-start;gap:12px;border:1px solid #e8e2da;background:#fff;border-radius:12px;padding:12px;margin-top:10px}&#13;
+.ot-scan-widget .badge{width:36px;height:36px;border-radius:10px;background:#dce8e7;color:#255a56;display:flex;align-items:center;justify-content:center;font-weight:900}&#13;
+.ot-scan-widget .event h3{margin:0 0 4px;font-size:15px}&#13;
+.ot-scan-widget .event p,.ot-scan-widget .tiny{margin:0;color:#6f6f6f;font-size:13px;line-height:1.5}&#13;
+.ot-scan-widget .date{margin-left:auto;color:#7a8a92;font-size:12px;background:#eaf0f3;padding:6px 10px;border-radius:999px;white-space:nowrap}&#13;
+.ot-scan-widget .opscard{border:1px solid #e8e2da;background:#fff;border-radius:12px;padding:14px;margin-top:10px}&#13;
+.ot-scan-widget .opsrow{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}&#13;
+.ot-scan-widget .n{font-size:28px;font-weight:900}&#13;
+.ot-scan-widget .tagrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}&#13;
+.ot-scan-widget .tag{background:#efe9e4;border-radius:999px;padding:6px 10px;font-size:12px;color:#6d625b}&#13;
+.ot-scan-widget .listitem{display:flex;justify-content:space-between;align-items:center;border:1px solid #e8e2da;background:#faf8f5;border-radius:10px;padding:10px 12px;margin-top:10px;font-size:13px}&#13;
+.ot-scan-widget .status{background:#ebe7e2;border-radius:999px;padding:6px 10px;color:#777;font-size:12px}&#13;
+.ot-scan-widget .spacer{margin-top:14px}&#13;
+@media (max-width:980px){&#13;
+  .ot-scan-widget .hero,.ot-scan-widget .grid,.ot-scan-widget .two-bottom,.ot-scan-widget .scanbar{grid-template-columns:1fr;display:grid}&#13;
+  .ot-scan-widget .hero-right{align-items:stretch;min-width:0}&#13;
+  .ot-scan-widget .btnrow{justify-content:stretch}&#13;
+  .ot-scan-widget .btn{flex:1}&#13;
+  .ot-scan-widget h1{font-size:34px}&#13;
+  .ot-scan-widget .mini-grid{grid-template-columns:1fr}&#13;
+}</css>
+        <data_table>sp_instance</data_table>
+        <demo_data/>
+        <description/>
+        <docs/>
+        <field_list/>
+        <has_preview>false</has_preview>
+        <id/>
+        <internal>false</internal>
+        <link><![CDATA[function link(scope, element, attrs, controller) {
+  
+}]]></link>
+        <name>scanOT</name>
+        <option_schema/>
+        <public>false</public>
+        <roles/>
+        <script><![CDATA[(function() {
+    data.serial = '';
+    data.scanValue = '';
+    data.status = 'Waiting for scan';
+    data.assetTitle = '';
+    data.assetDesc = '';
+    data.make = '';
+    data.model = '';
+    data.manufacturer = '';
+    data.site = '';
+    data.upstreamList = [];
+    data.downstreamList = [];
+    data.upstreamCount = 0;
+    data.downstreamCount = 0;
+    data.health = '';
+    data.healthText = '';
+    data.eol = '';
+    data.eolText = '';
+    data.serviceVal = '';
+    data.serviceText = '';
+    data.freq = '';
+    data.cmdb = '';
+
+    // Maintenance fields we're wiring up now
+    data.lastMaintenanceDate = '';
+    data.lastMaintenanceDesc = '';
+    data.lastMaintenanceNumber = '';
+    data.upcomingMaintenanceDate = '';
+    data.upcomingMaintenanceDesc = '';
+    data.upcomingMaintenanceNumber = '';
+
+    data.caller_sys_id = gs.getUserID().toString();
+
+    if (input && input.action === 'lookup' && input.serial) {
+        handleLookup(input.serial);
+    }
+
+    if (input && input.action === 'getFormDetails' && input.serial) {
+        var assetGr = new GlideRecord('cmdb_ci');
+        assetGr.addQuery('serial_number', input.serial);
+        assetGr.query();
+        if (assetGr.next()) {
+            data.cmdb = assetGr.getUniqueValue();
+        }
+    }
+
+    function fetchEndOfLife(modelId) {
+        if (!modelId) return;
+
+        var lifecycleGr = new GlideRecord('cmdb_hardware_model_lifecycle');
+        lifecycleGr.addQuery('model', modelId);
+
+        var qc = lifecycleGr.addQuery('lifecycle_phase', 'end_of_life');
+        qc.addOrCondition('lifecycle_phase', 'End of Life');
+
+        lifecycleGr.addQuery('active', true);
+        lifecycleGr.query();
+
+        if (!lifecycleGr.next()) return;
+
+        var endDateValue = lifecycleGr.getValue('end_date'); // e.g. "2026-06-30" or "2026-06-30 00:00:00"
+        if (!endDateValue) return;
+
+        data.eol = formatDateDDMonYYYY(endDateValue);
+
+        // Compute "OEM support expires in N months"
+        var todayGdt = new GlideDateTime();
+        var endGdt = new GlideDateTime();
+        endGdt.setValue(endDateValue.length > 10 ? endDateValue : endDateValue + ' 00:00:00');
+
+        var msDiff = endGdt.getNumericValue() - todayGdt.getNumericValue();
+        var daysDiff = Math.round(msDiff / (1000 * 60 * 60 * 24));
+        var monthsDiff = Math.round(daysDiff / 30.44);
+
+        if (monthsDiff > 0) {
+            data.eolText = 'Support expires in ' + monthsDiff + ' months';
+        } else if (monthsDiff === 0) {
+            data.eolText = 'Support expires this month';
+        } else {
+            data.eolText = 'Support expired ' + Math.abs(monthsDiff) + ' months ago';
+        }
+    }
+
+    function formatDateDDMonYYYY(dateStr) {
+        var datePart = dateStr.split(' ')[0]; // strip time if present
+        var parts = datePart.split('-'); // ['2026','06','30']
+        var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        var day = parseInt(parts[2], 10);
+        var monthName = months[parseInt(parts[1], 10) - 1];
+        var year = parts[0];
+        return day + ' ' + monthName + ' ' + year;
+    }
+
+    function handleLookup(serial) {
+        var scannedValue = (serial + '').trim();
+        data.scanValue = scannedValue;
+        data.serial = scannedValue;
+
+        var match = findCIOrAsset(scannedValue);
+
+        if (!match) {
+            data.status = 'No CI or asset found for scanned value: ' + scannedValue;
+            return;
+        }
+
+        data.status = 'Device found';
+
+        var ci = match.ci;
+        var asset = match.asset;
+        var ciSysId = '';
+
+        if (ci) {
+            ciSysId = ci.getUniqueValue();
+            data.cmdb = ciSysId;
+            data.assetTitle = ci.getDisplayValue('name');
+            data.assetDesc = ci.getDisplayValue('short_description') || ci.getDisplayValue('description');
+            data.model = ci.getDisplayValue('model_id');
+            data.site = ci.getDisplayValue('location');
+
+            data.manufacturer = ci.getDisplayValue('manufacturer'); // <-- add
+            data.make = ci.getDisplayValue('manufacturer');
+
+            fetchEndOfLife(ci.getValue('model_id'));
+            fetchMaintenancePlan(ciSysId, ci.getValue('name'), scannedValue);
+            fetchOpenIncidents(ciSysId);
+            fetchVulnerabilities(ciSysId);
+
+            fetchRelationships(ciSysId, ci.getValue('name'), scannedValue);
+            fetchChangeRequests(ciSysId); // <-- add this
+        } else if (asset) {
+            data.assetTitle = asset.getDisplayValue('display_name') || asset.getDisplayValue('model');
+            data.assetDesc = asset.getDisplayValue('short_description');
+            data.model = asset.getDisplayValue('model');
+
+            data.manufacturer = asset.getDisplayValue('manufacturer'); // <-- add
+            data.make = asset.getDisplayValue('manufacturer');
+            if (!asset.ci.nil()) {
+                ciSysId = asset.getValue('ci');
+                data.cmdb = ciSysId;
+                fetchEndOfLife(asset.ci.model_id);
+                fetchMaintenancePlan(ciSysId, asset.ci.name, scannedValue);
+                fetchOpenIncidents(ciSysId);
+                fetchVulnerabilities(ciSysId);
+
+                fetchRelationships(ciSysId, asset.ci.name, scannedValue);
+                fetchChangeRequests(ciSysId); // <-- and here
+            }
+        }
+        if (ciSysId) {
+            fetchMaintenanceInfo(ciSysId);
+        }
+    }
+
+    function findCIOrAsset(value) {
+        var ciGr = new GlideRecord('cmdb_ci');
+        ciGr.addQuery('serial_number', value).addOrCondition('asset_tag', value);
+        ciGr.setLimit(1);
+        ciGr.query();
+        if (ciGr.next()) {
+            return {
+                ci: ciGr,
+                asset: null,
+                source: 'CMDB CI'
+            };
+        }
+
+        var assetGr = new GlideRecord('alm_asset');
+        assetGr.addQuery('serial_number', value).addOrCondition('asset_tag', value);
+        assetGr.setLimit(1);
+        assetGr.query();
+        if (assetGr.next()) {
+            var linkedCi = null;
+            if (!assetGr.ci.nil()) {
+                linkedCi = new GlideRecord('cmdb_ci');
+                if (!linkedCi.get(assetGr.ci)) linkedCi = null;
+            }
+            return {
+                ci: linkedCi,
+                asset: assetGr,
+                source: linkedCi ? 'Asset to CI' : 'Asset only'
+            };
+        }
+
+        return null;
+    }
+
+    function fetchMaintenancePlan(ciSysId, ciName, serialNumber) {
+        if (!ciSysId) return;
+
+        var planGr = new GlideRecord('sm_maint_plan');
+        planGr.addQuery('table', 'cmdb_ci_computer');
+        planGr.addQuery('active', true);
+        planGr.query();
+
+        var matchedPlans = [];
+
+        while (planGr.next()) {
+            var planConditions = planGr.getValue('condition');
+
+            if (!planConditions ||
+                planConditions.indexOf(serialNumber) > -1 ||
+                planConditions.indexOf(ciSysId) > -1 ||
+                planConditions.indexOf(ciName) > -1) {
+                matchedPlans.push({
+                    number: planGr.getValue('number'),
+                    name: planGr.getValue('name'),
+                    sys_id: planGr.getUniqueValue(),
+                    short_description: planGr.getValue('short_description')
+                });
+            }
+        }
+
+        if (matchedPlans.length === 0) {
+            data.serviceVal = 'No maintenance plan';
+            data.serviceText = 'No active maintenance plan found for this asset.';
+            data.freq = '';
+            return;
+        }
+
+        // Use the first matched plan for the summary card
+        var primaryPlan = matchedPlans[0];
+        data.serviceVal = primaryPlan.name || 'Maintenance plan active';
+        data.serviceText = primaryPlan.short_description || 'Recommended action: review plan details.';
+        data.freq = primaryPlan.number || '';
+
+        // Keep the full list too, in case you want to show more than one later
+        data.maintenancePlans = matchedPlans;
+    }
+
+    function fetchVulnerabilities(ciSysId) {
+        if (!ciSysId) return;
+
+        if (!gs.tableExists('sn_vul_vulnerable_item')) {
+            gs.warn('Vulnerability Response application (sn_vul_vulnerable_item) is not installed on this instance.');
+            return;
+        }
+
+        var vulnGr = new GlideRecord('sn_vul_vulnerable_item');
+        vulnGr.addQuery('cmdb_ci', ciSysId);
+        vulnGr.addQuery('state', '!=', '3'); // exclude Closed
+        vulnGr.query();
+
+        var vulnerabilities = [];
+        var counts = {
+            critical: 0,
+            high: 0,
+            medium: 0,
+            low: 0
+        };
+
+        while (vulnGr.next()) {
+            var riskRatingDisplay = vulnGr.getDisplayValue('risk_rating') || ''; // e.g. "1 - Critical"
+            var riskRatingValue = vulnGr.getValue('risk_rating'); // e.g. "1"
+            var riskLower = riskRatingDisplay.toLowerCase();
+
+            // Prefer matching on the display label text (works regardless of numeric mapping)
+            if (riskLower.indexOf('critical') > -1) counts.critical++;
+            else if (riskLower.indexOf('high') > -1) counts.high++;
+            else if (riskLower.indexOf('medium') > -1) counts.medium++;
+            else if (riskLower.indexOf('low') > -1) counts.low++;
+
+            vulnerabilities.push({
+                sys_id: vulnGr.getUniqueValue(),
+                number: vulnGr.getValue('number'),
+                vulnerability: vulnGr.getDisplayValue('vulnerability'),
+                risk_rating: riskRatingDisplay,
+                risk_rating_value: riskRatingValue,
+                risk_score: vulnGr.getValue('risk_score'),
+                state: vulnGr.getDisplayValue('state'),
+                priority: vulnGr.getDisplayValue('priority'),
+                summary: vulnGr.getValue('short_description')
+            });
+        }
+
+        data.vulnerabilities = vulnerabilities;
+        data.vulnTotalCount = vulnerabilities.length;
+        data.vulnCritical = counts.critical;
+        data.vulnHigh = counts.high;
+        data.vulnMedium = counts.medium;
+        data.vulnLow = counts.low;
+
+        var criticalHighTotal = counts.critical + counts.high;
+        data.vulnCriticalHighText = criticalHighTotal + (criticalHighTotal === 1 ?
+            ' critical or high finding requires remediation planning.' :
+            ' critical or high findings require remediation planning.');
+
+        if (vulnerabilities.length > 0) {
+            data.topVuln1Number = vulnerabilities[0].number;
+            data.topVuln1Desc = vulnerabilities[0].vulnerability || vulnerabilities[0].summary;
+            data.topVuln1State = vulnerabilities[0].state;
+        }
+        if (vulnerabilities.length > 1) {
+            data.topVuln2Number = vulnerabilities[1].number;
+            data.topVuln2Desc = vulnerabilities[1].vulnerability || vulnerabilities[1].summary;
+            data.topVuln2State = vulnerabilities[1].state;
+        }
+    }
+
+    function fetchOpenIncidents(ciSysId) {
+        if (!ciSysId) return;
+
+        var incGr = new GlideRecord('incident');
+        incGr.addQuery('cmdb_ci', ciSysId);
+        incGr.addQuery('state', 'NOT IN', '6,7'); // exclude Resolved/Closed
+        incGr.orderByDesc('priority');
+        incGr.query();
+
+        var openIncidents = [];
+        var highPriorityCount = 0;
+
+        while (incGr.next()) {
+            var priorityValue = incGr.getValue('priority'); // 1=Critical,2=High typically
+
+            if (priorityValue === '1' || priorityValue === '2') {
+                highPriorityCount++;
+            }
+
+            openIncidents.push({
+                sys_id: incGr.getUniqueValue(),
+                number: incGr.getValue('number'),
+                short_description: incGr.getValue('short_description'),
+                state: incGr.getDisplayValue('state'),
+                priority: incGr.getDisplayValue('priority'),
+                caller: incGr.getDisplayValue('caller_id'),
+                opened_at: incGr.getValue('opened_at')
+            });
+        }
+
+        data.openIncidents = openIncidents;
+        data.openIncidentsCount = openIncidents.length;
+        data.openIncidentsHighPriorityCount = highPriorityCount;
+        data.openIncidentsHighPriorityText = highPriorityCount === 1 ?
+            '1 high priority' :
+            highPriorityCount + ' high priority';
+
+        // Top incident for the single static list row already in the HTML
+        if (openIncidents.length > 0) {
+            data.topIncidentNumber = openIncidents[0].number;
+            data.topIncidentDesc = openIncidents[0].short_description;
+            data.topIncidentState = openIncidents[0].state;
+        }
+    }
+
+    function fetchChangeRequests(ciSysId) {
+        if (!ciSysId) return;
+
+        var changeRequests = [];
+
+        // Closed/Cancelled states to exclude — adjust if your instance differs
+        var closedStates = ['3', '4', '-1', 'closed', 'cancelled', 'canceled'];
+
+        function isOpenState(stateValue) {
+            return closedStates.indexOf((stateValue + '').toLowerCase()) === -1;
+        }
+
+        // 1. Primary CI on change_request
+        var chgGr = new GlideRecord('change_request');
+        chgGr.addQuery('cmdb_ci', ciSysId);
+        chgGr.query();
+
+        while (chgGr.next()) {
+            if (!isOpenState(chgGr.getValue('state'))) continue;
+
+            changeRequests.push({
+                sys_id: chgGr.getUniqueValue(),
+                number: chgGr.getValue('number'),
+                short_description: chgGr.getValue('short_description'),
+                type: chgGr.getDisplayValue('type'),
+                state: chgGr.getDisplayValue('state'),
+                state_value: chgGr.getValue('state'),
+                created_on: chgGr.getValue('sys_created_on'),
+                assigned_to: chgGr.getDisplayValue('assigned_to')
+            });
+        }
+
+        // 2. Affected CIs via task_ci (m2m)
+        var taskCiGr = new GlideRecord('task_ci');
+        taskCiGr.addQuery('ci_item', ciSysId);
+        taskCiGr.addQuery('task.sys_class_name', 'change_request');
+        taskCiGr.query();
+
+        while (taskCiGr.next()) {
+            var changeSysId = taskCiGr.getValue('task');
+
+            var alreadyAdded = changeRequests.some(function(item) {
+                return item.sys_id === changeSysId;
+            });
+            if (alreadyAdded) continue;
+
+            var affectedChg = new GlideRecord('change_request');
+            if (affectedChg.get(changeSysId) && isOpenState(affectedChg.getValue('state'))) {
+                changeRequests.push({
+                    sys_id: affectedChg.getUniqueValue(),
+                    number: affectedChg.getValue('number'),
+                    short_description: affectedChg.getValue('short_description'),
+                    type: affectedChg.getDisplayValue('type'),
+                    state: affectedChg.getDisplayValue('state'),
+                    state_value: affectedChg.getValue('state'),
+                    created_on: affectedChg.getValue('sys_created_on'),
+                    assigned_to: affectedChg.getDisplayValue('assigned_to')
+                });
+            }
+        }
+
+        data.changeRequests = changeRequests;
+        data.openChangesCount = changeRequests.length;
+
+        // Count how many are awaiting CAB approval (state -3 / "Assess" varies by instance —
+        // adjust the match below to whatever your instance actually calls it)
+        var cabCount = changeRequests.filter(function(c) {
+            var stateLower = (c.state || '').toLowerCase();
+            return stateLower.indexOf('assess') > -1 || stateLower.indexOf('cab') > -1 || stateLower.indexOf('authorize') > -1;
+        }).length;
+
+        data.openChangesCabText = cabCount + (cabCount === 1 ? ' awaiting CAB' : ' awaiting CAB');
+
+        if (changeRequests.length > 0) {
+            data.topChangeNumber = changeRequests[0].number;
+            data.topChangeDesc = changeRequests[0].short_description;
+            data.topChangeState = changeRequests[0].state;
+        }
+    }
+
+    function fetchRelationships(ciSysId, ciName, serialNumber) {
+        if (!ciSysId) return;
+
+        var result = {
+            ci_name: ciName,
+            serial_number: serialNumber,
+            upstream: [],
+            downstream: []
+        };
+
+        // Downstream: this CI is the parent
+        var downGr = new GlideRecord('cmdb_rel_ci');
+        downGr.addQuery('parent', ciSysId);
+        downGr.query();
+
+        while (downGr.next()) {
+            result.downstream.push({
+                type: downGr.getDisplayValue('type'),
+                child_ci: downGr.getDisplayValue('child'),
+                child_sys_id: downGr.getValue('child')
+            });
+        }
+
+        // Upstream: this CI is the child
+        var upGr = new GlideRecord('cmdb_rel_ci');
+        upGr.addQuery('child', ciSysId);
+        upGr.query();
+
+        while (upGr.next()) {
+            result.upstream.push({
+                type: upGr.getDisplayValue('type'),
+                parent_ci: upGr.getDisplayValue('parent'),
+                parent_sys_id: upGr.getValue('parent')
+            });
+        }
+
+        data.relationships = result;
+
+        // Simple name arrays for ng-repeat in the widget
+        data.upstreamList = result.upstream.map(function(r) {
+            return r.parent_ci;
+        });
+        data.downstreamList = result.downstream.map(function(r) {
+            return r.child_ci;
+        });
+
+        data.upstreamCount = result.upstream.length;
+        data.downstreamCount = result.downstream.length;
+    }
+    // Same pattern as your working widget 1 fetchLastMaintenance,
+    // just splitting "closed" (last) vs "draft" (upcoming) into the fields this UI uses.
+    function fetchMaintenanceInfo(ciSysId) {
+        var maintenanceTable = options.maintenance_table || 'wm_order';
+        var maintenanceCiField = options.maintenance_ci_field || 'cmdb_ci';
+        var maintenanceDateField = options.maintenance_date_field || 'closed_at';
+        var maintenanceNumberField = options.maintenance_number_field || 'number';
+        var maintenanceDescField = options.maintenance_desc_field || 'short_description';
+
+        var tableCheck = new GlideRecord(maintenanceTable);
+        if (!tableCheck.isValid()) return;
+        if (!tableCheck.isValidField(maintenanceCiField) ||
+            !tableCheck.isValidField(maintenanceDateField) ||
+            !tableCheck.isValidField(maintenanceNumberField)) return;
+
+        // --- Last (completed) maintenance ---
+        var lastGr = new GlideRecord(maintenanceTable);
+        lastGr.addQuery(maintenanceCiField, ciSysId);
+        if (lastGr.isValidField('state'))
+            lastGr.addQuery('state', 'IN', '3,closed,complete,completed');
+        lastGr.orderByDesc(maintenanceDateField);
+        lastGr.setLimit(1);
+        lastGr.query();
+        if (lastGr.next()) {
+            data.lastMaintenanceDate = lastGr.getDisplayValue(maintenanceDateField);
+            data.lastMaintenanceNumber = lastGr.getDisplayValue(maintenanceNumberField);
+            data.lastMaintenanceDesc = lastGr.isValidField(maintenanceDescField) ?
+                lastGr.getDisplayValue(maintenanceDescField) :
+                '';
+        }
+
+        // --- Upcoming / draft maintenance (work order) ---
+        var draftGr = new GlideRecord(maintenanceTable);
+        draftGr.addQuery(maintenanceCiField, ciSysId);
+        if (draftGr.isValidField('state'))
+            draftGr.addQuery('state', '1');
+        draftGr.orderByDesc('sys_created_on');
+        draftGr.setLimit(1);
+        draftGr.query();
+        if (draftGr.next()) {
+            data.upcomingMaintenanceDate = draftGr.getDisplayValue('sys_created_on');
+            data.upcomingMaintenanceNumber = draftGr.getDisplayValue(maintenanceNumberField);
+            data.upcomingMaintenanceDesc = draftGr.isValidField(maintenanceDescField) ?
+                draftGr.getDisplayValue(maintenanceDescField) :
+                '';
+        }
+    }
+})();]]></script>
+        <servicenow>false</servicenow>
+        <sys_class_name>sp_widget</sys_class_name>
+        <sys_created_by>hiten.d</sys_created_by>
+        <sys_created_on>2026-08-19 10:37:17</sys_created_on>
+        <sys_id>864ea2a12b3603508984f395f291bf53</sys_id>
+        <sys_mod_count>32</sys_mod_count>
+        <sys_name>scanOT</sys_name>
+        <sys_package display_value="Portal for OT " source="x_aenpl_portal_f_0">392ae8592bf68b108984f395f291bfb3</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Portal for OT ">392ae8592bf68b108984f395f291bfb3</sys_scope>
+        <sys_update_name>sp_widget_864ea2a12b3603508984f395f291bf53</sys_update_name>
+        <sys_updated_by>hiten.d</sys_updated_by>
+        <sys_updated_on>2026-08-24 10:24:34</sys_updated_on>
+        <template><![CDATA[<div class="ot-scan-widget">
+<div class="card hero">
+<div class="hero-left">
+<div class="eyebrow">Machine lookup</div>
+<h1>Scan a QR code to fetch device details</h1>
+<p class="sub">Use the camera and scan the QR code to identify the asset and show the latest information summary.</p>
+</div>
+<div class="hero-right">
+<div class="btnrow">
+<button class="btn btn-primary" ng-click="c.startScan()">Scan QR Code</button>
+<button class="btn btn-primary" ng-show = 'c.scanSuccess' ng-click="c.onCreateNewRecord()">Create work order</button>
+<!-- <button class="btn btn-secondary" ng-click="c.uploadImage()">Upload QR Image</button>-->
+</div>
+<div class="btnrow single">
+<button class="btn btn-ghost" ng-click="c.resetPage()">Reset</button>
+</div>
+</div>
+</div>
+ 
+  <div class="card preview">
+<div id="reader" ng-show="c.scannerActive"></div>
+<div class="previewbox" ng-show="!c.scannerActive">
+
+      Camera preview appears here after you click Scan QR Code.<br><br>
+
+      Tip: keep the QR upright, fully visible, and not too close to the camera.
+</div>
+</div>
+ 
+  <div class="card scanbar" ng-show="c.scanSuccess">
+<div class="scanitem left">
+<div class="scanlabel">Serial number</div>
+<div class="scanvalue">{{c.data.serial}}</div>
+</div>
+<div class="scanitem center">
+<div class="scanlabel">Scanned value</div>
+<div class="scanvalue">{{c.data.scanValue}}</div>
+</div>
+<div class="scanitem right">
+<div class="scanlabel">Status</div>
+<div class="scanvalue">{{c.data.status}}</div>
+</div>
+</div>
+ 
+  <div ng-show="c.scanSuccess">
+<div class="grid">
+<div class="card section">
+<h2>Asset profile</h2>
+<div class="profile-top">
+<div>
+<div class="title">{{c.data.assetTitle}}</div>
+<p class="desc">{{c.data.assetDesc}}</p>
+</div>
+<!-- <div class="health">
+<div class="k">Operational health</div>
+<div class="v">{{c.data.health}}</div>
+<div class="s">{{c.data.healthText}}</div>
+</div> -->
+</div>
+<div class="mini-grid">
+<!--<div class="mini"><div class="k">Make</div><div class="v">{{c.data.make}}</div></div>-->
+<div class="mini"><div class="k">Model</div><div class="v">{{c.data.model}}</div></div>
+<div class="mini"><div class="k">Manufacturer</div><div class="v">{{c.data.manufacturer}}</div></div>
+<div class="mini"><div class="k">Site</div><div class="v">{{c.data.site}}</div></div>
+<div class="mini">
+<div class="k">Upstream {{c.data.upstreamCount}}</div>
+<div class="v">
+<span ng-if="c.data.upstreamList.length === 0">0</span>
+<ol ng-if="c.data.upstreamList.length > 0" style="margin:0;padding-left:18px;">
+<li ng-repeat="item in c.data.upstreamList | limitTo:5">{{item}}</li>
+</ol>
+<a href="" ng-if="c.data.upstreamList.length > 5" ng-click="c.openRelationshipModal('upstream')" style="display:inline-block;margin-top:4px;font-size:12px;color:#2563eb;text-decoration:underline;">+ {{c.data.upstreamList.length - 5}} more</a>
+</div>
+</div>
+<div class="mini">
+<div class="k">Downstream {{c.data.downstreamCount}}</div>
+<div class="v">
+<span ng-if="c.data.downstreamList.length === 0">0</span>
+<ol ng-if="c.data.downstreamList.length > 0" style="margin:0;padding-left:18px;">
+<li ng-repeat="item in c.data.downstreamList | limitTo:5">{{item}}</li>
+</ol>
+<a href="" ng-if="c.data.downstreamList.length > 5" ng-click="c.openRelationshipModal('downstream')" style="display:inline-block;margin-top:4px;font-size:12px;color:#2563eb;text-decoration:underline;">+ {{c.data.downstreamList.length - 5}} more</a>
+</div>
+</div>
+</div>
+</div>
+ 
+      <div class="sidegrid">
+<div class="card sidecard">
+<div class="k">End of life</div>
+<div class="v">{{c.data.eol}}</div>
+<div class="s">{{c.data.eolText}}</div>
+</div>
+<div class="card sidecard">
+<div class="k">Service posture</div>
+<div class="v">{{c.data.serviceVal}}</div>
+<div class="s">{{c.data.serviceText}}</div>
+<span class="pill">{{c.data.freq}}</span>
+</div>
+<!-- <div class="card sidecard">
+<div class="k">Quick note</div>
+<div class="v">Lookup ready</div>
+<div class="s">The server script is stubbed for a future serial-number-based table query. Replace the commented block when you're ready.</div>
+</div>-->
+</div>
+</div>
+ 
+    <div class="two-bottom">
+<div class="card section">
+<h2>Maintenance</h2>
+<div class="title small">Last and upcoming maintenance</div>
+<div class="event">
+<div class="badge">LM</div>
+<div>
+<h3>Last maintenance</h3>
+<p>{{c.data.lastMaintenanceDesc || 'No completed maintenance found'}}</p>
+</div>
+<div class="date">{{c.data.lastMaintenanceDate || '--'}}</div>
+</div>
+<div class="event">
+<div class="badge">UM</div>
+<div>
+<h3>Upcoming maintenance</h3>
+<! <p>{{c.data.upcomingMaintenanceDesc || 'No upcoming work order found'}}</p>
+</div>
+<div class="date">{{c.data.upcomingMaintenanceDate || '--'}}</div>
+</div>
+</div>
+ 
+      <div>
+<div class="card section">
+<h2>Operations</h2>
+<div class="title small">Open incidents and changes</div>
+<div class="opscard">
+<div class="opsrow"><div><div class="tiny">Open incidents</div><div class="n">{{c.data.openIncidentsCount}}</div></div><div class="tiny">{{c.data.openIncidentsHighPriorityText}}</div></div>
+<div class="opsrow"><div><div class="tiny">Open changes</div><div class="n">{{c.data.openChangesCount}}</div></div><div class="tiny">1 awaiting CAB</div></div>
+</div>
+<div class="listitem"><span>{{c.data.topIncidentNumber}} · {{c.data.topIncidentDesc}}</span><span class="status">{{c.data.topIncidentState}}</span></div>
+<div class="listitem"><span>{{c.data.topChangeNumber}} · {{c.data.topChangeDesc}}</span><span class="status">{{c.data.topChangeState}}</span></div>
+</div>
+ 
+        <div class="card section spacer">
+<h2>Security</h2>
+<div class="title small">Open vulnerabilities</div>
+<div class="opscard">
+<div class="opsrow"><div><div class="tiny">Total open</div><div class="n">{{c.data.vulnTotalCount}}</div></div><div class="tiny">{{c.data.vulnCriticalHighText}}</div></div>
+<div class="tagrow">
+<span class="tag">Critical - - {{c.data.vulnCritical}}</span><span class="tag">High -{{c.data.vulnHigh}}</span><span class="tag">Medium - {{c.data.vulnMedium}}</span><span class="tag">Low - {{c.data.vulnLow}}</span>
+</div>
+</div>
+<!-- <div class="listitem"><span>CVE-2026-10421 · Remote access module</span><span class="status">Patch ready</span></div>
+<div class="listitem"><span>CVE-2025-78211 · Legacy web service</span><span class="status">Mitigate</span></div> -->
+</div>
+</div>
+</div>
+</div>
+
+<div ng-if="c.modal.open" style="position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:9999;display:flex;align-items:center;justify-content:center;" ng-click="c.closeRelationshipModal()">
+<div style="background:#fff;border-radius:12px;max-width:420px;width:90%;max-height:70vh;overflow-y:auto;padding:20px 24px;box-shadow:0 10px 40px rgba(0,0,0,0.2);" ng-click="$event.stopPropagation()">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+<h3 style="margin:0;font-size:16px;">{{c.modal.title}}</h3>
+<button ng-click="c.closeRelationshipModal()" style="border:none;background:none;font-size:18px;cursor:pointer;line-height:1;">×</button>
+</div>
+<ol style="margin:0;padding-left:20px;">
+<li ng-repeat="item in c.modal.items" style="margin-bottom:8px;font-weight:600;">{{item}}</li>
+</ol>
+</div>
+</div>
+</div>]]></template>
+    </sp_widget>
+</record_update>

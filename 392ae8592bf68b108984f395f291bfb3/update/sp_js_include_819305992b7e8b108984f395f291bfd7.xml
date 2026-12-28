@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sp_js_include">
+    <sp_js_include action="INSERT_OR_UPDATE">
+        <display_name>https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js</display_name>
+        <source>url</source>
+        <sys_class_name>sp_js_include</sys_class_name>
+        <sys_created_by>hiten.d</sys_created_by>
+        <sys_created_on>2026-08-18 08:12:47</sys_created_on>
+        <sys_id>819305992b7e8b108984f395f291bfd7</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js</sys_name>
+        <sys_package display_value="Portal for OT " source="x_aenpl_portal_f_0">392ae8592bf68b108984f395f291bfb3</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Portal for OT ">392ae8592bf68b108984f395f291bfb3</sys_scope>
+        <sys_ui_script/>
+        <sys_update_name>sp_js_include_819305992b7e8b108984f395f291bfd7</sys_update_name>
+        <sys_updated_by>hiten.d</sys_updated_by>
+        <sys_updated_on>2026-08-18 08:12:47</sys_updated_on>
+        <url>https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js</url>
+    </sp_js_include>
+</record_update>

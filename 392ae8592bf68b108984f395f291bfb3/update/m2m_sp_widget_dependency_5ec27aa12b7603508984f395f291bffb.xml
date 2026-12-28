@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="m2m_sp_widget_dependency">
+    <m2m_sp_widget_dependency action="INSERT_OR_UPDATE">
+        <sp_dependency display_value="html5_qrcode_lib">21c23aa12b7603508984f395f291bf56</sp_dependency>
+        <sp_widget display_value="scanOT">864ea2a12b3603508984f395f291bf53</sp_widget>
+        <sys_class_name>m2m_sp_widget_dependency</sys_class_name>
+        <sys_created_by>hiten.d</sys_created_by>
+        <sys_created_on>2026-08-19 10:56:58</sys_created_on>
+        <sys_id>5ec27aa12b7603508984f395f291bffb</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>html5_qrcode_lib.scanOT</sys_name>
+        <sys_package display_value="Portal for OT " source="x_aenpl_portal_f_0">392ae8592bf68b108984f395f291bfb3</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Portal for OT ">392ae8592bf68b108984f395f291bfb3</sys_scope>
+        <sys_update_name>m2m_sp_widget_dependency_5ec27aa12b7603508984f395f291bffb</sys_update_name>
+        <sys_updated_by>hiten.d</sys_updated_by>
+        <sys_updated_on>2026-08-19 10:56:58</sys_updated_on>
+    </m2m_sp_widget_dependency>
+</record_update>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="m2m_sp_dependency_js_include">
+    <m2m_sp_dependency_js_include action="INSERT_OR_UPDATE">
+        <order>100</order>
+        <sp_dependency display_value="ARR">433e70192b3e8b108984f395f291bfd5</sp_dependency>
+        <sp_js_include display_value="https://unpkg.com/html5-qrcode">437149d12b7e8b108984f395f291bf8d</sp_js_include>
+        <sys_class_name>m2m_sp_dependency_js_include</sys_class_name>
+        <sys_created_by>hiten.d</sys_created_by>
+        <sys_created_on>2026-08-18 08:12:02</sys_created_on>
+        <sys_id>ec73c5592b7e8b108984f395f291bfa8</sys_id>
+        <sys_mod_count>0</sys_mod_count>
+        <sys_name>ARR.https://unpkg.com/html5-qrcode</sys_name>
+        <sys_package display_value="Portal for OT " source="x_aenpl_portal_f_0">392ae8592bf68b108984f395f291bfb3</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Portal for OT ">392ae8592bf68b108984f395f291bfb3</sys_scope>
+        <sys_update_name>m2m_sp_dependency_js_include_ec73c5592b7e8b108984f395f291bfa8</sys_update_name>
+        <sys_updated_by>hiten.d</sys_updated_by>
+        <sys_updated_on>2026-08-18 08:12:02</sys_updated_on>
+    </m2m_sp_dependency_js_include>
+</record_update>

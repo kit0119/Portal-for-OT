@@ -1,0 +1,699 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update table="sp_widget">
+    <sp_widget action="INSERT_OR_UPDATE">
+        <category>custom</category>
+        <client_script><![CDATA[api.controller = function($scope) {
+    /* widget controller */
+
+    var c = this;
+    var scanner = null;
+    var scanStarted = false;
+
+    c.state = {
+        scanning: false,
+        loading: false,
+        message: '',
+        error: ''
+    };
+
+    c.data.scannedValue = c.data.scannedValue || '';
+    c.data.result = c.data.result || null;
+
+    function setMessage(msg) {
+        c.state.message = msg || '';
+    }
+
+    function clearError() {
+        c.state.error = '';
+    }
+
+    function cleanupScanner() {
+        if (scanner) {
+            try {
+                scanner.clear();
+            } catch (e) {}
+            scanner = null;
+        }
+        scanStarted = false;
+        c.state.scanning = false;
+    }
+
+    c.startScanner = function() {
+        clearError();
+        setMessage('Requesting camera access');
+
+        if (!window.Html5QrcodeScanner) {
+            c.state.error = 'html5-qrcode library is not loaded.';
+            return;
+        }
+
+        cleanupScanner();
+
+        try {
+            scanner = new Html5QrcodeScanner(
+                'qr-reader', {
+                    fps: 8,
+                    qrbox: {
+                        width: 260,
+                        height: 260
+                    },
+                    disableFlip: true,
+                    rememberLastUsedCamera: true,
+                    focusMode: 'continuous',
+                    showTorchButtonIfSupported: true,
+                    showZoomSliderIfSupported: true,
+                    defaultZoomValueIfSupported: 2,
+                    experimentalFeatures: {
+                        useBarCodeDetectorIfSupported: true
+                    },
+                    supportedScanTypes: [Html5QrcodeScanType.SCAN_TYPE_CAMERA],
+                    formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE]
+                },
+                false
+            );
+
+            scanner.render(
+                function(decodedText) {
+                    if (scanStarted) return;
+                    scanStarted = true;
+
+                    $scope.$applyAsync(function() {
+                        c.data.scannedValue = decodedText;
+                        setMessage('QR code scanned');
+                        c.lookupDevice(decodedText);
+                    });
+
+                    cleanupScanner();
+                },
+                function() {}
+            );
+
+            c.state.scanning = true;
+            setMessage('Camera active. Keep the QR fully inside the frame');
+        } catch (e) {
+            c.state.error = 'Unable to start scanner: ' + e;
+            setMessage('');
+            cleanupScanner();
+        }
+    };
+
+    c.stopScanner = function() {
+        cleanupScanner();
+        setMessage('Camera stopped');
+    };
+
+    c.lookupDevice = function(serialNumber) {
+        c.state.loading = true;
+        clearError();
+        c.data.result = null;
+        setMessage('Looking up CI details');
+
+        c.server.get({
+            action: 'lookup_device',
+            serial_number: serialNumber
+        }).then(function(response) {
+            c.state.loading = false;
+            if (response && response.data && response.data.result) {
+                c.data.result = response.data.result;
+                setMessage('Device found');
+            } else {
+                c.state.error = response && response.data && response.data.error ? response.data.error : 'No matching CI found';
+                setMessage('');
+            }
+        }, function() {
+            c.state.loading = false;
+            c.state.error = 'Server lookup failed';
+            setMessage('');
+        });
+    };
+
+    c.resetAll = function() {
+        c.data.scannedValue = '';
+        c.data.result = null;
+        c.state.loading = false;
+        c.state.error = '';
+        c.state.message = '';
+        cleanupScanner();
+    };
+
+    $scope.$on('$destroy', function() {
+        cleanupScanner();
+    });
+};]]></client_script>
+        <controller_as>c</controller_as>
+        <css>.qr-machine-widget {&#13;
+  max-width: 1080px;&#13;
+  margin: 0 auto;&#13;
+  padding: 24px;&#13;
+  color: #1f2937;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .hero-card,&#13;
+.qr-machine-widget .result-card,&#13;
+.qr-machine-widget .scanner-panel,&#13;
+.qr-machine-widget .status-strip,&#13;
+.qr-machine-widget .feedback {&#13;
+  background: #ffffff;&#13;
+  border: 1px solid rgba(15, 23, 42, 0.08);&#13;
+  border-radius: 18px;&#13;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.06);&#13;
+}&#13;
+&#13;
+.qr-machine-widget .hero-card {&#13;
+  display: flex;&#13;
+  justify-content: space-between;&#13;
+  gap: 24px;&#13;
+  padding: 28px;&#13;
+  margin-bottom: 20px;&#13;
+  background: linear-gradient(135deg, #ffffff 0%, #f8fbff 100%);&#13;
+}&#13;
+&#13;
+.qr-machine-widget .hero-copy h2 {&#13;
+  margin: 8px 0;&#13;
+  font-size: 30px;&#13;
+  line-height: 1.15;&#13;
+  font-weight: 700;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .eyebrow {&#13;
+  margin: 0;&#13;
+  color: #0f766e;&#13;
+  font-size: 12px;&#13;
+  font-weight: 700;&#13;
+  letter-spacing: 0.12em;&#13;
+  text-transform: uppercase;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .subtext,&#13;
+.qr-machine-widget .desc,&#13;
+.qr-machine-widget .scanner-placeholder p,&#13;
+.qr-machine-widget .helper,&#13;
+.qr-machine-widget .feedback p {&#13;
+  color: #4b5563;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .hero-actions {&#13;
+  display: flex;&#13;
+  flex-wrap: wrap;&#13;
+  align-items: flex-start;&#13;
+  gap: 12px;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .btn {&#13;
+  min-width: 152px;&#13;
+  min-height: 44px;&#13;
+  border: none;&#13;
+  border-radius: 12px;&#13;
+  padding: 12px 18px;&#13;
+  font-weight: 600;&#13;
+  cursor: pointer;&#13;
+  transition: all 0.2s ease;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .btn[disabled] {&#13;
+  opacity: 0.7;&#13;
+  cursor: not-allowed;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .btn-primary {&#13;
+  background: #0f766e;&#13;
+  color: #ffffff;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .btn-primary:hover,&#13;
+.qr-machine-widget .btn-primary:focus {&#13;
+  background: #0b5f59;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .btn-secondary {&#13;
+  background: #e5f3f1;&#13;
+  color: #0f766e;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .btn-ghost {&#13;
+  background: #f3f4f6;&#13;
+  color: #374151;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .upload-btn {&#13;
+  display: inline-flex;&#13;
+  align-items: center;&#13;
+  justify-content: center;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .status-strip {&#13;
+  display: grid;&#13;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));&#13;
+  gap: 16px;&#13;
+  padding: 18px 20px;&#13;
+  margin-bottom: 20px;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .label {&#13;
+  display: block;&#13;
+  margin-bottom: 6px;&#13;
+  font-size: 12px;&#13;
+  text-transform: uppercase;&#13;
+  letter-spacing: 0.08em;&#13;
+  color: #6b7280;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .scanner-panel {&#13;
+  min-height: 360px;&#13;
+  padding: 18px;&#13;
+  margin-bottom: 20px;&#13;
+  overflow: hidden;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .scanner-panel.active {&#13;
+  border-color: rgba(15, 118, 110, 0.25);&#13;
+}&#13;
+&#13;
+.qr-machine-widget .scanner-placeholder {&#13;
+  min-height: 320px;&#13;
+  display: flex;&#13;
+  flex-direction: column;&#13;
+  align-items: center;&#13;
+  justify-content: center;&#13;
+  text-align: center;&#13;
+  background: repeating-linear-gradient(&#13;
+    45deg,&#13;
+    #f8fafc,&#13;
+    #f8fafc 12px,&#13;
+    #f1f5f9 12px,&#13;
+    #f1f5f9 24px&#13;
+  );&#13;
+  border-radius: 14px;&#13;
+  padding: 24px;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .scanner-icon {&#13;
+  width: 76px;&#13;
+  height: 76px;&#13;
+  display: flex;&#13;
+  align-items: center;&#13;
+  justify-content: center;&#13;
+  border-radius: 50%;&#13;
+  margin-bottom: 16px;&#13;
+  font-size: 34px;&#13;
+  color: #0f766e;&#13;
+  background: rgba(15, 118, 110, 0.1);&#13;
+}&#13;
+&#13;
+.qr-machine-widget #qr-reader {&#13;
+  width: 100%;&#13;
+  border: none !important;&#13;
+}&#13;
+&#13;
+.qr-machine-widget #qr-reader video {&#13;
+  width: 100% !important;&#13;
+  border-radius: 14px;&#13;
+}&#13;
+&#13;
+.qr-machine-widget #qr-reader__dashboard {&#13;
+  padding-top: 12px;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .feedback {&#13;
+  display: flex;&#13;
+  align-items: center;&#13;
+  gap: 14px;&#13;
+  padding: 16px 18px;&#13;
+  margin-bottom: 20px;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .feedback.error {&#13;
+  border-color: rgba(220, 38, 38, 0.15);&#13;
+  background: #fff7f7;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .spinner {&#13;
+  width: 22px;&#13;
+  height: 22px;&#13;
+  border: 3px solid #d1d5db;&#13;
+  border-top-color: #0f766e;&#13;
+  border-radius: 50%;&#13;
+  animation: qr-spin 0.8s linear infinite;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .result-card {&#13;
+  padding: 24px;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .result-head {&#13;
+  display: flex;&#13;
+  justify-content: space-between;&#13;
+  gap: 16px;&#13;
+  margin-bottom: 20px;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .result-head h3 {&#13;
+  margin: 6px 0 8px;&#13;
+  font-size: 26px;&#13;
+  line-height: 1.2;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .badge {&#13;
+  align-self: flex-start;&#13;
+  padding: 8px 12px;&#13;
+  border-radius: 999px;&#13;
+  font-size: 12px;&#13;
+  font-weight: 700;&#13;
+  color: #0f766e;&#13;
+  background: #def7f4;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .result-grid {&#13;
+  display: grid;&#13;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));&#13;
+  gap: 16px;&#13;
+}&#13;
+&#13;
+.qr-machine-widget .info-item {&#13;
+  padding: 16px;&#13;
+  border-radius: 14px;&#13;
+  background: #f9fafb;&#13;
+  border: 1px solid rgba(15, 23, 42, 0.06);&#13;
+}&#13;
+&#13;
+@keyframes qr-spin {&#13;
+  to { transform: rotate(360deg); }&#13;
+}&#13;
+&#13;
+@media (max-width: 767px) {&#13;
+  .qr-machine-widget {&#13;
+    padding: 16px;&#13;
+  }&#13;
+&#13;
+  .qr-machine-widget .hero-card,&#13;
+  .qr-machine-widget .result-head {&#13;
+    flex-direction: column;&#13;
+  }&#13;
+&#13;
+  .qr-machine-widget .hero-copy h2 {&#13;
+    font-size: 24px;&#13;
+  }&#13;
+&#13;
+  .qr-machine-widget .scanner-panel {&#13;
+    min-height: 280px;&#13;
+  }&#13;
+}</css>
+        <data_table>sp_instance</data_table>
+        <demo_data/>
+        <description/>
+        <docs/>
+        <field_list/>
+        <has_preview>true</has_preview>
+        <id/>
+        <internal>false</internal>
+        <link><![CDATA[function link(scope, element, attrs, controller) {
+  
+}]]></link>
+        <name>AR Machine Overlay</name>
+        <option_schema/>
+        <public>false</public>
+        <roles/>
+        <script><![CDATA[(function() {
+  data.result = null;
+  data.error = '';
+
+  if (!input || input.action !== 'lookup_device' || !input.serial_number)
+    return;
+
+  var scannedValue = (input.serial_number + '').trim();
+  var match = findCIOrAsset(scannedValue);
+
+  if (!match) {
+    data.error = 'No CI or asset found for scanned value: ' + scannedValue;
+    return;
+  }
+
+  data.result = buildResult(match, scannedValue);
+
+  function findCIOrAsset(value) {
+    var ciGr = new GlideRecord('cmdb_ci');
+    ciGr.addQuery('serial_number', value).addOrCondition('asset_tag', value);
+    ciGr.setLimit(1);
+    ciGr.query();
+    if (ciGr.next()) {
+      return {
+        ci: ciGr,
+        asset: null,
+        source: 'CMDB CI'
+      };
+    }
+
+    var assetGr = new GlideRecord('alm_asset');
+    assetGr.addQuery('serial_number', value).addOrCondition('asset_tag', value);
+    assetGr.setLimit(1);
+    assetGr.query();
+    if (assetGr.next()) {
+      var linkedCi = null;
+      if (!assetGr.ci.nil()) {
+        linkedCi = new GlideRecord('cmdb_ci');
+        if (!linkedCi.get(assetGr.ci))
+          linkedCi = null;
+      }
+      return {
+        ci: linkedCi,
+        asset: assetGr,
+        source: linkedCi ? 'Asset to CI' : 'Asset only'
+      };
+    }
+
+    return null;
+  }
+
+  function buildResult(match, scannedValue) {
+    var ci = match.ci;
+    var asset = match.asset;
+    var result = {
+      scanned_value: scannedValue,
+      match_source: match.source,
+      name: '',
+      description: '',
+      serial_number: '',
+      asset_tag: '',
+      model: '',
+      install_status: '',
+      last_maintenance_date: '',
+      last_maintenance_number: '',
+			draft_work_order: '',
+  		draft_work_order_date: ''
+    };
+
+    if (ci) {
+      result.name = ci.getDisplayValue('name');
+      result.description = ci.getDisplayValue('short_description') || ci.getDisplayValue('description');
+      result.serial_number = ci.getDisplayValue('serial_number');
+      result.asset_tag = ci.getDisplayValue('asset_tag');
+      result.model = ci.getDisplayValue('model_id');
+      result.install_status = ci.getDisplayValue('install_status');
+      result.sys_id = ci.getUniqueValue();
+      fetchLastMaintenance(result, ci.getUniqueValue());
+      return result;
+    }
+
+    if (asset) {
+      result.name = asset.getDisplayValue('display_name') +"Asset" || asset.getDisplayValue('model');
+      result.description = asset.getDisplayValue('short_description');
+      result.serial_number = asset.getDisplayValue('serial_number');
+      result.asset_tag = asset.getDisplayValue('asset_tag');
+      result.model = asset.getDisplayValue('model');
+      result.install_status = asset.getDisplayValue('install_status');
+      if (!asset.ci.nil())
+        fetchLastMaintenance(result, asset.getValue('ci'));
+    }
+
+    return result;
+  }
+
+function fetchLastMaintenance(result, ciSysId) {
+  if (!ciSysId)
+    return;
+
+  var maintenanceTable = options.maintenance_table || 'wm_order';
+  var maintenanceCiField = options.maintenance_ci_field || 'cmdb_ci';
+  var maintenanceDateField = options.maintenance_date_field || 'closed_at';
+  var maintenanceNumberField = options.maintenance_number_field || 'number';
+
+  var tableCheck = new GlideRecord(maintenanceTable);
+
+  if (!tableCheck.isValid())
+    return;
+
+  if (!tableCheck.isValidField(maintenanceCiField) ||
+      !tableCheck.isValidField(maintenanceDateField) ||
+      !tableCheck.isValidField(maintenanceNumberField))
+    return;
+  tableCheck.addQuery(maintenanceCiField, ciSysId);
+
+  if (tableCheck.isValidField('state'))
+    tableCheck.addQuery('state', 'IN', '3,closed,complete,completed');
+
+  tableCheck.orderByDesc(maintenanceDateField);
+  tableCheck.setLimit(1);
+  tableCheck.query();
+
+  if (tableCheck.next()) {
+    result.last_maintenance_date =
+      tableCheck.getDisplayValue(maintenanceDateField);
+
+    result.last_maintenance_number =
+      tableCheck.getDisplayValue(maintenanceNumberField);
+  }
+
+  var draftGR = new GlideRecord(maintenanceTable);
+
+  if (!draftGR.isValid())
+    return;
+
+  draftGR.addQuery(maintenanceCiField, ciSysId);
+
+  if (draftGR.isValidField('state'))
+    draftGR.addQuery('state', '1');
+
+  draftGR.orderByDesc('sys_created_on');
+  draftGR.setLimit(1);
+  draftGR.query();
+
+  if (draftGR.next()) {
+    result.draft_work_order =
+      draftGR.getDisplayValue(maintenanceNumberField);
+
+    result.draft_work_order_date =
+      draftGR.getDisplayValue('sys_created_on');
+  }
+}
+})();]]></script>
+        <servicenow>false</servicenow>
+        <sys_class_name>sp_widget</sys_class_name>
+        <sys_created_by>hiten.d</sys_created_by>
+        <sys_created_on>2026-08-18 07:34:46</sys_created_on>
+        <sys_id>a462b4952b7a8b108984f395f291bfa0</sys_id>
+        <sys_mod_count>4</sys_mod_count>
+        <sys_name>AR Machine Overlay</sys_name>
+        <sys_package display_value="Portal for OT " source="x_aenpl_portal_f_0">392ae8592bf68b108984f395f291bfb3</sys_package>
+        <sys_policy/>
+        <sys_scope display_value="Portal for OT ">392ae8592bf68b108984f395f291bfb3</sys_scope>
+        <sys_update_name>sp_widget_a462b4952b7a8b108984f395f291bfa0</sys_update_name>
+        <sys_updated_by>hiten.d</sys_updated_by>
+        <sys_updated_on>2026-08-18 07:46:35</sys_updated_on>
+        <template><![CDATA[<div class="qr-machine-widget">
+  <div class="hero-card">
+    <div class="hero-copy">
+      <p class="eyebrow">Machine lookup</p>
+      <h2>Scan a QR code to fetch device details</h2>
+      <p class="subtext">Use the camera or upload a QR image to identify the CI and show the latest maintenance summary.</p>
+    </div>
+
+    <div class="hero-actions">
+      <button class="btn btn-primary"
+              ng-click="c.startScanner()"
+              ng-disabled="c.state.scanning || c.state.loading">
+        <span ng-if="!c.state.scanning">Scan QR Code</span>
+        <span ng-if="c.state.scanning">Scanning...</span>
+      </button>
+
+      <button class="btn btn-secondary"
+              ng-click="c.stopScanner()"
+              ng-if="c.state.scanning">
+        Stop camera
+      </button>
+
+      <label class="btn btn-ghost upload-btn">
+        Upload QR image
+        <input type="file"
+               accept="image/*"
+               onchange="angular.element(this).scope().c.handleFileSelect(this)"
+               style="display:none;">
+      </label>
+
+      <button class="btn btn-ghost"
+              ng-click="c.resetAll()"
+              ng-if="c.data.scannedValue || c.data.result || c.state.error">
+        Reset
+      </button>
+    </div>
+  </div>
+
+  <div class="status-strip" ng-if="c.data.scannedValue || c.state.message || c.state.error">
+    <div>
+      <span class="label">Scanned value</span>
+      <strong>{{c.data.scannedValue || '--'}}</strong>
+    </div>
+    <div>
+      <span class="label">Status</span>
+      <strong>{{c.state.error || c.state.message || '--'}}</strong>
+    </div>
+  </div>
+
+  <div class="scanner-panel" ng-class="{'active': c.state.scanning}">
+    <div id="qr-reader" ng-show="c.state.scanning"></div>
+
+    <div class="scanner-placeholder" ng-if="!c.state.scanning">
+      <div class="scanner-icon">⌁</div>
+      <p>Camera preview appears here after you click Scan QR Code.</p>
+      <p class="helper">Tip: keep the QR upright, fully visible, and not too close to the camera.</p>
+    </div>
+  </div>
+
+  <div class="feedback loading" ng-if="c.state.loading">
+    <div class="spinner"></div>
+    <span>Looking up device details...</span>
+  </div>
+
+  <div class="feedback error" ng-if="c.state.error">
+    <strong>Unable to fetch device details.</strong>
+    <p>{{c.state.error}}</p>
+  </div>
+
+  <div class="result-card" ng-if="c.data.result">
+    <div class="result-head">
+      <div>
+        <p class="eyebrow">Matched CI</p>
+        <h3>{{c.data.result.name}}</h3>
+        <p class="desc">{{c.data.result.description || 'No description available'}}</p>
+      </div>
+      <span class="badge">{{c.data.result.match_source || 'Match found'}}</span>
+    </div>
+
+    <div class="result-grid">
+      <div class="info-item">
+        <span class="label">Serial number</span>
+        <strong>{{c.data.result.serial_number || '--'}}</strong>
+      </div>
+      <div class="info-item">
+        <span class="label">Asset tag</span>
+        <strong>{{c.data.result.asset_tag || '--'}}</strong>
+      </div>
+      <div class="info-item">
+        <span class="label">Model</span>
+        <strong>{{c.data.result.model || '--'}}</strong>
+      </div>
+      <div class="info-item">
+        <span class="label">Install status</span>
+        <strong>{{c.data.result.install_status || '--'}}</strong>
+      </div>
+      <div class="info-item">
+        <span class="label">Last maintenance</span>
+        <strong>{{c.data.result.last_maintenance_date || 'No maintenance found'}}</strong>
+      </div>
+      <div class="info-item">
+        <span class="label">Work order</span>
+        <strong>{{c.data.result.last_maintenance_number || '--'}}</strong>
+      </div>
+      
+
+<div class="info-item">
+  <span class="label">Active maintenance</span>
+  <strong>{{c.data.result.draft_work_order_date || '--'}}</strong>
+</div>
+      <div class="info-item">
+  <span class="label">Work order</span>
+  <strong>{{c.data.result.draft_work_order || '--'}}</strong>
+</div>
+    </div>
+  </div>
+</div>]]></template>
+    </sp_widget>
+</record_update>

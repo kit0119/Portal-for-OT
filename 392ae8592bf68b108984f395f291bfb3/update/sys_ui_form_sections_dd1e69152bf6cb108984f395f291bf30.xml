@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?><record_update>
+    <sys_ui_form_sections form_id="dd1e69152bf6cb108984f395f291bf30" sys_domain="global" table="alm_ai_system_digital_asset" version="3">
+        <sys_ui_form_section action="INSERT_OR_UPDATE">
+            <position>0</position>
+            <sys_created_by>hiten.d</sys_created_by>
+            <sys_created_on>2026-08-18 11:18:21</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>bd1ea5552bf6cb108984f395f291bf91</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_overrides/>
+            <sys_ui_form display_value="alm_ai_system_digital_asset" name="alm_ai_system_digital_asset" sys_domain="global" view="e53c64d153c230108125ddeeff7b12e3">dd1e69152bf6cb108984f395f291bf30</sys_ui_form>
+            <sys_ui_section caption="Asset Details" display_value="Asset Details" name="alm_ai_system_digital_asset" sys_domain="global" view="e53c64d153c230108125ddeeff7b12e3">351ea5552bf6cb108984f395f291bf64</sys_ui_section>
+            <sys_updated_by>hiten.d</sys_updated_by>
+            <sys_updated_on>2026-08-18 11:18:21</sys_updated_on>
+        </sys_ui_form_section>
+        <sys_ui_form_section action="INSERT_OR_UPDATE">
+            <position>1</position>
+            <sys_created_by>hiten.d</sys_created_by>
+            <sys_created_on>2026-08-18 11:18:21</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>e91ea5552bf6cb108984f395f291bf23</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_overrides/>
+            <sys_ui_form display_value="alm_ai_system_digital_asset" name="alm_ai_system_digital_asset" sys_domain="global" view="e53c64d153c230108125ddeeff7b12e3">dd1e69152bf6cb108984f395f291bf30</sys_ui_form>
+            <sys_ui_section caption="Location Hierarchy" display_value="Location Hierarchy" name="alm_ai_system_digital_asset" sys_domain="global" view="e53c64d153c230108125ddeeff7b12e3">611ea5552bf6cb108984f395f291bf0e</sys_ui_section>
+            <sys_updated_by>hiten.d</sys_updated_by>
+            <sys_updated_on>2026-08-18 11:18:21</sys_updated_on>
+        </sys_ui_form_section>
+        <sys_ui_form_section action="INSERT_OR_UPDATE">
+            <position>2</position>
+            <sys_created_by>hiten.d</sys_created_by>
+            <sys_created_on>2026-08-18 11:18:21</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>b91ea5552bf6cb108984f395f291bf63</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_overrides/>
+            <sys_ui_form display_value="alm_ai_system_digital_asset" name="alm_ai_system_digital_asset" sys_domain="global" view="e53c64d153c230108125ddeeff7b12e3">dd1e69152bf6cb108984f395f291bf30</sys_ui_form>
+            <sys_ui_section caption="Financial" display_value="Financial" name="alm_ai_system_digital_asset" sys_domain="global" view="e53c64d153c230108125ddeeff7b12e3">f51ea5552bf6cb108984f395f291bf55</sys_ui_section>
+            <sys_updated_by>hiten.d</sys_updated_by>
+            <sys_updated_on>2026-08-18 11:18:21</sys_updated_on>
+        </sys_ui_form_section>
+        <sys_ui_form_section action="INSERT_OR_UPDATE">
+            <position>3</position>
+            <sys_created_by>hiten.d</sys_created_by>
+            <sys_created_on>2026-08-18 11:18:20</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>611e65552bf6cb108984f395f291bfe7</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_overrides/>
+            <sys_ui_form display_value="alm_ai_system_digital_asset" name="alm_ai_system_digital_asset" sys_domain="global" view="e53c64d153c230108125ddeeff7b12e3">dd1e69152bf6cb108984f395f291bf30</sys_ui_form>
+            <sys_ui_section caption="Contracts" display_value="Contracts" name="alm_ai_system_digital_asset" sys_domain="global" view="e53c64d153c230108125ddeeff7b12e3">e91e65552bf6cb108984f395f291bfd9</sys_ui_section>
+            <sys_updated_by>hiten.d</sys_updated_by>
+            <sys_updated_on>2026-08-18 11:18:20</sys_updated_on>
+        </sys_ui_form_section>
+        <sys_ui_form_section action="INSERT_OR_UPDATE">
+            <position>4</position>
+            <sys_created_by>hiten.d</sys_created_by>
+            <sys_created_on>2026-08-18 11:18:21</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>3d1ea5552bf6cb108984f395f291bf99</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_overrides/>
+            <sys_ui_form display_value="alm_ai_system_digital_asset" name="alm_ai_system_digital_asset" sys_domain="global" view="e53c64d153c230108125ddeeff7b12e3">dd1e69152bf6cb108984f395f291bf30</sys_ui_form>
+            <sys_ui_section caption="Activities" display_value="Activities" name="alm_ai_system_digital_asset" sys_domain="global" view="e53c64d153c230108125ddeeff7b12e3">391ea5552bf6cb108984f395f291bf92</sys_ui_section>
+            <sys_updated_by>hiten.d</sys_updated_by>
+            <sys_updated_on>2026-08-18 11:18:21</sys_updated_on>
+        </sys_ui_form_section>
+        <sys_ui_form_section action="INSERT_OR_UPDATE">
+            <position>5</position>
+            <sys_created_by>hiten.d</sys_created_by>
+            <sys_created_on>2026-08-18 11:18:21</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>7d1ea5552bf6cb108984f395f291bf54</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_overrides/>
+            <sys_ui_form display_value="alm_ai_system_digital_asset" name="alm_ai_system_digital_asset" sys_domain="global" view="e53c64d153c230108125ddeeff7b12e3">dd1e69152bf6cb108984f395f291bf30</sys_ui_form>
+            <sys_ui_section caption="Audit" display_value="Audit" name="alm_ai_system_digital_asset" sys_domain="global" view="e53c64d153c230108125ddeeff7b12e3">651ea5552bf6cb108984f395f291bf24</sys_ui_section>
+            <sys_updated_by>hiten.d</sys_updated_by>
+            <sys_updated_on>2026-08-18 11:18:21</sys_updated_on>
+        </sys_ui_form_section>
+        <sys_ui_form_section action="INSERT_OR_UPDATE">
+            <position>6</position>
+            <sys_created_by>hiten.d</sys_created_by>
+            <sys_created_on>2026-08-18 11:18:20</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>e51ea5552bf6cb108984f395f291bf0d</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_overrides/>
+            <sys_ui_form display_value="alm_ai_system_digital_asset" name="alm_ai_system_digital_asset" sys_domain="global" view="e53c64d153c230108125ddeeff7b12e3">dd1e69152bf6cb108984f395f291bf30</sys_ui_form>
+            <sys_ui_section caption="Depreciation" display_value="Depreciation" name="alm_ai_system_digital_asset" sys_domain="global" view="e53c64d153c230108125ddeeff7b12e3">251ea5552bf6cb108984f395f291bf01</sys_ui_section>
+            <sys_updated_by>hiten.d</sys_updated_by>
+            <sys_updated_on>2026-08-18 11:18:20</sys_updated_on>
+        </sys_ui_form_section>
+        <sys_ui_form_section action="INSERT_OR_UPDATE">
+            <position>7</position>
+            <sys_created_by>hiten.d</sys_created_by>
+            <sys_created_on>2026-08-18 11:18:20</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>a91ea5552bf6cb108984f395f291bf00</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_overrides/>
+            <sys_ui_form display_value="alm_ai_system_digital_asset" name="alm_ai_system_digital_asset" sys_domain="global" view="e53c64d153c230108125ddeeff7b12e3">dd1e69152bf6cb108984f395f291bf30</sys_ui_form>
+            <sys_ui_section caption="RFID" display_value="RFID" name="alm_ai_system_digital_asset" sys_domain="global" view="e53c64d153c230108125ddeeff7b12e3">e51e65552bf6cb108984f395f291bfe8</sys_ui_section>
+            <sys_updated_by>hiten.d</sys_updated_by>
+            <sys_updated_on>2026-08-18 11:18:20</sys_updated_on>
+        </sys_ui_form_section>
+        <sys_ui_form action="INSERT_OR_UPDATE">
+            <name>alm_ai_system_digital_asset</name>
+            <roles/>
+            <sys_class_name>sys_ui_form</sys_class_name>
+            <sys_created_by>hiten.d</sys_created_by>
+            <sys_created_on>2026-08-18 11:18:19</sys_created_on>
+            <sys_domain>global</sys_domain>
+            <sys_domain_path>/</sys_domain_path>
+            <sys_id>dd1e69152bf6cb108984f395f291bf30</sys_id>
+            <sys_mod_count>0</sys_mod_count>
+            <sys_name>alm_ai_system_digital_asset</sys_name>
+            <sys_overrides/>
+            <sys_package display_value="Portal for OT " source="x_aenpl_portal_f_0">392ae8592bf68b108984f395f291bfb3</sys_package>
+            <sys_policy/>
+            <sys_scope display_value="Portal for OT ">392ae8592bf68b108984f395f291bfb3</sys_scope>
+            <sys_update_name>sys_ui_form_sections_dd1e69152bf6cb108984f395f291bf30</sys_update_name>
+            <sys_updated_by>hiten.d</sys_updated_by>
+            <sys_updated_on>2026-08-18 11:18:19</sys_updated_on>
+            <sys_user/>
+            <view display_value="ITAM Workspace" name="itam_workspace">e53c64d153c230108125ddeeff7b12e3</view>
+            <view_name/>
+        </sys_ui_form>
+    </sys_ui_form_sections>
+</record_update>
